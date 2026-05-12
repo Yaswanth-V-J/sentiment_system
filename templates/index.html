@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Student Feedback Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+/* ── Reset & Variables ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #080d1a;
+  --surface:    #0f172a;
+  --card:       #131c2e;
+  --card2:      #192236;
+  --border:     #1e2d45;
+  --accent:     #3b82f6;
+  --accent2:    #6366f1;
+  --good:       #4ade80;
+  --neutral:    #facc15;
+  --bad:        #f87171;
+  --text:       #e2e8f0;
+  --muted:      #64748b;
+  --radius:     14px;
+  --shadow:     0 4px 32px rgba(0,0,0,0.5);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── Background ────────────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse 80% 60% at 20% 10%, rgba(59,130,246,0.08) 0%, transparent 60%),
+              radial-gradient(ellipse 60% 50% at 80% 80%, rgba(99,102,241,0.07) 0%, transparent 60%);
+}
+
+/* ── Header ────────────────────────────────────────────────── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  background: rgba(8,13,26,0.8);
+  position: sticky; top: 0; z-index: 100;
+}
+
+.logo {
+  font-size: 22px; font-weight: 700; letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.logo span { -webkit-text-fill-color: var(--text); opacity: 0.5; font-weight: 300; font-size: 16px; margin-left: 8px; }
+
+.header-actions { display: flex; gap: 10px; }
+
+/* ── Buttons ────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 18px; border-radius: 9px;
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: none; transition: all 0.2s ease;
+  letter-spacing: 0.2px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(59,130,246,0.35); }
+.btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--border); }
+.btn-danger { background: rgba(248,113,113,0.15); color: var(--bad); border: 1px solid rgba(248,113,113,0.3); }
+.btn-danger:hover { background: rgba(248,113,113,0.25); }
+.btn-success { background: rgba(74,222,128,0.15); color: var(--good); border: 1px solid rgba(74,222,128,0.3); }
+.btn-success:hover { background: rgba(74,222,128,0.25); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+.btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 7px; }
+
+/* ── Layout ─────────────────────────────────────────────────── */
+.container { max-width: 1280px; margin: 0 auto; padding: 32px 40px; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+section { margin-bottom: 36px; }
+.section-title {
+  font-size: 13px; font-weight: 600; letter-spacing: 1.2px;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title::before { content: ''; display: block; width: 3px; height: 14px; border-radius: 2px; background: var(--accent); }
+
+/* ── Cards ──────────────────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+.card-sm { padding: 16px 20px; }
+
+/* ── Stat Pills ─────────────────────────────────────────────── */
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+.stat-value { font-size: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+.stat-sub   { font-size: 12px; color: var(--muted); }
+.stat-good    { color: var(--good); }
+.stat-neutral { color: var(--neutral); }
+.stat-bad     { color: var(--bad); }
+
+/* ── Predict Section ────────────────────────────────────────── */
+.input-wrap {
+  position: relative;
+}
+textarea.main-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: inherit; font-size: 15px;
+  padding: 18px 20px;
+  resize: vertical; min-height: 100px;
+  transition: border-color 0.2s;
+  outline: none;
+  line-height: 1.6;
+}
+textarea.main-input:focus { border-color: var(--accent); }
+textarea.main-input::placeholder { color: var(--muted); }
+
+.predict-row { display: flex; gap: 12px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+
+/* ── Result Card ────────────────────────────────────────────── */
+.result-card {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: none;
+  animation: fadeSlide 0.35s ease;
+}
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.result-main { display: flex; align-items: center; gap: 20px; }
+.result-emoji { font-size: 52px; line-height: 1; }
+.result-info { flex: 1; }
+.result-label {
+  font-size: 26px; font-weight: 700; margin-bottom: 4px;
+}
+.result-label.good    { color: var(--good); }
+.result-label.neutral { color: var(--neutral); }
+.result-label.bad     { color: var(--bad); }
+
+.confidence-bar-wrap { margin-top: 12px; }
+.confidence-bar-track {
+  background: var(--border); border-radius: 99px; height: 8px; overflow: hidden;
+}
+.confidence-bar-fill {
+  height: 100%; border-radius: 99px;
+  transition: width 0.5s ease;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+.confidence-label { font-size: 12px; color: var(--muted); margin-top: 5px; font-family: 'JetBrains Mono', monospace; }
+
+.result-meta { margin-top: 16px; display: flex; gap: 12px; flex-wrap: wrap; }
+.meta-pill {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 9px; padding: 8px 14px; font-size: 13px;
+  display: flex; align-items: center; gap: 7px;
+}
+.meta-pill .label { color: var(--muted); }
+.meta-pill .value { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+
+.top-words { margin-top: 16px; }
+.top-words-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px; }
+.word-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.word-tag {
+  background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25);
+  color: var(--accent); border-radius: 6px; padding: 4px 10px;
+  font-size: 12px; font-family: 'JetBrains Mono', monospace; font-weight: 500;
+}
+
+/* ── Correction ─────────────────────────────────────────────── */
+.correction-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.correction-row span { font-size: 13px; color: var(--muted); }
+.corr-btn {
+  padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: 1px solid transparent; transition: all 0.2s;
+  font-family: inherit;
+}
+.corr-good    { background: rgba(74,222,128,0.12); color: var(--good);    border-color: rgba(74,222,128,0.3); }
+.corr-neutral { background: rgba(250,204,21,0.12); color: var(--neutral); border-color: rgba(250,204,21,0.3); }
+.corr-bad     { background: rgba(248,113,113,0.12); color: var(--bad);    border-color: rgba(248,113,113,0.3); }
+.corr-btn:hover { filter: brightness(1.2); transform: translateY(-1px); }
+
+/* ── Upload ──────────────────────────────────────────────────── */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 32px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: rgba(59,130,246,0.05); }
+.drop-zone-icon { font-size: 32px; margin-bottom: 10px; }
+.drop-zone-text { font-size: 14px; color: var(--muted); }
+.drop-zone-text strong { color: var(--text); }
+#fileInput { display: none; }
+
+.upload-results {
+  margin-top: 16px;
+  max-height: 280px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  display: none;
+}
+.upload-results table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.upload-results th {
+  background: var(--surface); padding: 10px 14px;
+  text-align: left; font-size: 11px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  position: sticky; top: 0;
+}
+.upload-results td { padding: 9px 14px; border-top: 1px solid var(--border); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Graphs ──────────────────────────────────────────────────── */
+.graphs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.graph-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.graph-card img { width: 100%; display: block; border-radius: var(--radius); }
+.graph-title { padding: 12px 16px; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* ── Metrics ──────────────────────────────────────────────────── */
+.metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.metric-block {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.metric-name { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+.metric-val  { font-size: 24px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+.metric-sub  { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* ── History Table ───────────────────────────────────────────── */
+.table-wrap {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; max-height: 380px; overflow-y: auto;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  background: var(--surface); padding: 12px 16px;
+  text-align: left; font-size: 11px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  position: sticky; top: 0; z-index: 2;
+}
+tbody tr { border-top: 1px solid var(--border); transition: background 0.15s; }
+tbody tr:hover { background: var(--card2); }
+tbody td { padding: 10px 16px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600;
+}
+.badge-good    { background: rgba(74,222,128,0.15);  color: var(--good); }
+.badge-neutral { background: rgba(250,204,21,0.15);  color: var(--neutral); }
+.badge-bad     { background: rgba(248,113,113,0.15); color: var(--bad); }
+
+/* ── Spinner ─────────────────────────────────────────────────── */
+.spinner {
+  display: inline-block; width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: #fff;
+  border-radius: 50%; animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Toast ───────────────────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: 32px; right: 32px; z-index: 9999;
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 20px; max-width: 320px;
+  font-size: 14px; box-shadow: var(--shadow);
+  transform: translateX(120%); transition: transform 0.3s ease;
+}
+#toast.show { transform: translateX(0); }
+#toast.success { border-color: var(--good);    color: var(--good); }
+#toast.error   { border-color: var(--bad);     color: var(--bad); }
+#toast.info    { border-color: var(--accent);  color: var(--accent); }
+
+/* ── Scrollbar ───────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .container { padding: 20px; }
+  .grid-2, .grid-3, .grid-4, .graphs-grid, .metrics-grid { grid-template-columns: 1fr 1fr; }
+  header { padding: 14px 20px; }
+}
+@media (max-width: 600px) {
+  .grid-2, .grid-3, .grid-4, .graphs-grid, .metrics-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────── -->
+<header>
+  <div>
+    <div class="logo">SentimentAI <span>/ Student Feedback</span></div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-secondary btn-sm" onclick="loadHistory()">🔄 Refresh</button>
+    <a href="/download" class="btn btn-secondary btn-sm">⬇️ Download CSV</a>
+    <button class="btn btn-primary btn-sm" id="retrainBtn" onclick="retrainModel()">⚡ Retrain Model</button>
+  </div>
+</header>
+
+<!-- ── Main ─────────────────────────────────────────────────────────── -->
+<div class="container">
+
+  <!-- Stats Row -->
+  <section>
+    <div class="section-title">Overview</div>
+    <div class="grid-4">
+      <div class="stat-card">
+        <div class="stat-label">Total Entries</div>
+        <div class="stat-value" id="statTotal" style="color: var(--accent)">—</div>
+        <div class="stat-sub">in database</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Good</div>
+        <div class="stat-value stat-good" id="statGood">—</div>
+        <div class="stat-sub">positive feedback</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Neutral</div>
+        <div class="stat-value stat-neutral" id="statNeutral">—</div>
+        <div class="stat-sub">mixed feedback</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Bad</div>
+        <div class="stat-value stat-bad" id="statBad">—</div>
+        <div class="stat-sub">negative feedback</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Predict + Upload -->
+  <div class="grid-2" style="gap:24px; margin-bottom:36px;">
+
+    <!-- Predict Card -->
+    <div>
+      <div class="section-title">Analyze Feedback</div>
+      <div class="card">
+        <div class="input-wrap">
+          <textarea class="main-input" id="feedbackInput"
+            placeholder="Type student feedback here… e.g. 'The course was absolutely amazing and well structured!'"></textarea>
+        </div>
+        <div class="predict-row">
+          <button class="btn btn-primary" id="predictBtn" onclick="predictSentiment()">
+            🔍 Analyze Sentiment
+          </button>
+          <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+          <span id="charCount" style="color:var(--muted);font-size:12px;margin-left:auto;"></span>
+        </div>
+
+        <!-- Result -->
+        <div class="result-card" id="resultCard" style="margin-top:18px;">
+          <div class="result-main">
+            <div class="result-emoji" id="resultEmoji">😊</div>
+            <div class="result-info">
+              <div class="result-label" id="resultLabel">Good</div>
+              <div class="confidence-bar-wrap">
+                <div class="confidence-bar-track">
+                  <div class="confidence-bar-fill" id="confidenceBar" style="width:0%"></div>
+                </div>
+                <div class="confidence-label" id="confidenceLabel">Confidence: —</div>
+              </div>
+            </div>
+          </div>
+          <div class="result-meta">
+            <div class="meta-pill">
+              <span class="label">Polarity</span>
+              <span class="value" id="polarityVal">—</span>
+            </div>
+            <div class="meta-pill">
+              <span class="label">Timestamp</span>
+              <span class="value" id="timestampVal">—</span>
+            </div>
+          </div>
+          <div class="top-words" id="topWordsSection">
+            <div class="top-words-title">Influential Words</div>
+            <div class="word-tags" id="topWordsTags"></div>
+          </div>
+          <div class="correction-row">
+            <span>Correct to:</span>
+            <button class="corr-btn corr-good"    onclick="correctSentiment('Good')">😊 Good</button>
+            <button class="corr-btn corr-neutral"  onclick="correctSentiment('Neutral')">😐 Neutral</button>
+            <button class="corr-btn corr-bad"      onclick="correctSentiment('Bad')">😡 Bad</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div>
+      <div class="section-title">Bulk Upload</div>
+      <div class="card">
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div class="drop-zone-icon">📂</div>
+          <div class="drop-zone-text">
+            <strong>Click or drag & drop</strong><br>
+            CSV or Excel file with a <code>feedback_text</code> column
+          </div>
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" onchange="uploadFile(this)" />
+        </div>
+        <div id="uploadProgress" style="display:none; margin-top:14px;">
+          <div style="display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px;">
+            <div class="spinner"></div> Processing file…
+          </div>
+        </div>
+        <div class="upload-results" id="uploadResults">
+          <table>
+            <thead><tr><th>#</th><th>Feedback</th><th>Sentiment</th><th>Confidence</th></tr></thead>
+            <tbody id="uploadBody"></tbody>
+          </table>
+        </div>
+        <div id="uploadSummary" style="margin-top:12px; font-size:13px; color:var(--muted); display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Metrics -->
+  <section>
+    <div class="section-title">Model Performance</div>
+    <div class="metrics-grid" id="metricsGrid">
+      <div class="metric-block"><div class="metric-name">Accuracy</div><div class="metric-val" id="mAccuracy">—</div></div>
+      <div class="metric-block"><div class="metric-name">F1 Score</div><div class="metric-val" id="mF1">—</div></div>
+      <div class="metric-block"><div class="metric-name">Precision</div><div class="metric-val" id="mPrecision">—</div></div>
+      <div class="metric-block"><div class="metric-name">Recall</div><div class="metric-val" id="mRecall">—</div></div>
+      <div class="metric-block">
+        <div class="metric-name">Cross-Val F1</div>
+        <div class="metric-val" id="mCV">—</div>
+        <div class="metric-sub" id="mCVsub"></div>
+      </div>
+      <div class="metric-block">
+        <div class="metric-name">R² / RMSE</div>
+        <div class="metric-val" id="mR2">—</div>
+        <div class="metric-sub" id="mRMSE"></div>
+      </div>
+    </div>
+    <div style="margin-top:16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+      <div id="modelName" style="font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace;"></div>
+      <div id="sampleCount" style="font-size:12px; color:var(--muted);"></div>
+    </div>
+  </section>
+
+  <!-- Graphs -->
+  <section>
+    <div class="section-title" style="justify-content:space-between;">
+      <span style="display:flex;align-items:center;gap:8px;">
+        <span style="display:block;width:3px;height:14px;border-radius:2px;background:var(--accent);"></span>
+        Live Dashboard
+      </span>
+      <button class="btn btn-secondary btn-sm" onclick="refreshGraphs()">🔄 Refresh Graphs</button>
+    </div>
+    <div class="graphs-grid">
+      <div class="graph-card">
+        <div class="graph-title">Sentiment Distribution</div>
+        <img id="barChart" src="/static/graphs/bar_chart.png" alt="Bar Chart" onerror="this.style.opacity=0.3" />
+      </div>
+      <div class="graph-card">
+        <div class="graph-title">Sentiment Breakdown</div>
+        <img id="pieChart" src="/static/graphs/pie_chart.png" alt="Pie Chart" onerror="this.style.opacity=0.3" />
+      </div>
+      <div class="graph-card">
+        <div class="graph-title">Trend Over Time</div>
+        <img id="trendChart" src="/static/graphs/trend_chart.png" alt="Trend" onerror="this.style.opacity=0.3" />
+      </div>
+    </div>
+    <div style="margin-top:20px;">
+      <div class="graph-card" style="max-width:500px;">
+        <div class="graph-title">Confusion Matrix</div>
+        <img id="cmChart" src="/static/graphs/confusion_matrix.png" alt="Confusion Matrix" onerror="this.style.display='none'" style="max-width:400px;display:block;margin:0 auto;" />
+      </div>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section>
+    <div class="section-title" style="justify-content:space-between;">
+      <span style="display:flex;align-items:center;gap:8px;">
+        <span style="display:block;width:3px;height:14px;border-radius:2px;background:var(--accent);"></span>
+        Feedback History
+      </span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Feedback</th><th>Sentiment</th><th>Corrected</th><th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div><!-- /container -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+/* ── State ──────────────────────────────────────────────────── */
+let lastRecordId = null;
+
+/* ── Toast ──────────────────────────────────────────────────── */
+function toast(msg, type = 'info', duration = 3000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), duration);
+}
+
+/* ── Char Counter ────────────────────────────────────────────── */
+document.getElementById('feedbackInput').addEventListener('input', function() {
+  document.getElementById('charCount').textContent = this.value.length + ' chars';
+});
+
+/* ── Predict ─────────────────────────────────────────────────── */
+async function predictSentiment() {
+  const text = document.getElementById('feedbackInput').value.trim();
+  if (!text) { toast('Please enter some feedback text', 'error'); return; }
+
+  const btn = document.getElementById('predictBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Analyzing…';
+
+  try {
+    const res  = await fetch('/predict', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text}),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    displayResult(data);
+    await loadHistory();
+    await loadStats();
+    refreshGraphs();
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🔍 Analyze Sentiment';
+  }
+}
+
+function displayResult(data) {
+  const card = document.getElementById('resultCard');
+  card.style.display = 'block';
+
+  const s = data.sentiment;
+  document.getElementById('resultEmoji').textContent = data.emoji;
+  const lbl = document.getElementById('resultLabel');
+  lbl.textContent = s;
+  lbl.className = 'result-label ' + s.toLowerCase();
+
+  document.getElementById('confidenceBar').style.width = data.confidence + '%';
+  document.getElementById('confidenceLabel').textContent =
+    `Confidence: ${data.confidence}%  ·  Scale: 0–100%`;
+
+  const pol = data.polarity;
+  const polEl = document.getElementById('polarityVal');
+  polEl.textContent = pol.toFixed(3);
+  polEl.style.color = pol > 0.1 ? 'var(--good)' : pol < -0.1 ? 'var(--bad)' : 'var(--neutral)';
+
+  document.getElementById('timestampVal').textContent = data.timestamp;
+
+  const tags = document.getElementById('topWordsTags');
+  tags.innerHTML = '';
+  (data.top_words || []).forEach(w => {
+    tags.insertAdjacentHTML('beforeend', `<span class="word-tag">${w}</span>`);
+  });
+  document.getElementById('topWordsSection').style.display = data.top_words?.length ? '' : 'none';
+
+  // Store for correction
+  window._lastResult = data;
+}
+
+/* ── Correct ─────────────────────────────────────────────────── */
+async function correctSentiment(newSentiment) {
+  try {
+    const rows = document.querySelectorAll('#historyBody tr');
+    if (!rows.length) return;
+    const firstId = rows[0].dataset.id;
+    if (!firstId) return;
+
+    await fetch('/correct', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: firstId, sentiment: newSentiment}),
+    });
+    toast(`Corrected to ${newSentiment} ✓`, 'success');
+    loadHistory();
+    loadStats();
+  } catch(e) {
+    toast('Correction failed', 'error');
+  }
+}
+
+/* ── Clear ───────────────────────────────────────────────────── */
+function clearAll() {
+  document.getElementById('feedbackInput').value = '';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('charCount').textContent = '';
+}
+
+/* ── Stats ───────────────────────────────────────────────────── */
+async function loadStats() {
+  try {
+    const res = await fetch('/history');
+    const records = await res.json();
+    const counts = {Good:0, Neutral:0, Bad:0};
+    records.forEach(r => { if (counts[r.sentiment] !== undefined) counts[r.sentiment]++; });
+    document.getElementById('statTotal').textContent = records.length;
+    document.getElementById('statGood').textContent    = counts.Good;
+    document.getElementById('statNeutral').textContent = counts.Neutral;
+    document.getElementById('statBad').textContent     = counts.Bad;
+  } catch(e) {}
+}
+
+/* ── History ─────────────────────────────────────────────────── */
+async function loadHistory() {
+  try {
+    const res = await fetch('/history');
+    const records = await res.json();
+    const tbody = document.getElementById('historyBody');
+    tbody.innerHTML = '';
+    records.slice(0, 60).forEach(r => {
+      const cls = r.sentiment.toLowerCase();
+      const corr = r.corrected ? '✏️ Yes' : '—';
+      tbody.insertAdjacentHTML('beforeend', `
+        <tr data-id="${r.id}">
+          <td style="color:var(--muted);font-family:'JetBrains Mono',monospace">#${r.id}</td>
+          <td title="${r.text}">${r.text.substring(0,60)}${r.text.length>60?'…':''}</td>
+          <td><span class="badge badge-${cls}">${r.sentiment}</span></td>
+          <td style="color:var(--muted)">${corr}</td>
+          <td style="color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace">${r.timestamp}</td>
+        </tr>`);
+    });
+  } catch(e) {}
+}
+
+/* ── Metrics ─────────────────────────────────────────────────── */
+async function loadMetrics() {
+  try {
+    const res = await fetch('/metrics');
+    const m = await res.json();
+    if (!m || !m.naive_bayes) return;
+    const nb = m.naive_bayes;
+    document.getElementById('mAccuracy').textContent  = (nb.accuracy  * 100).toFixed(1) + '%';
+    document.getElementById('mF1').textContent        = (nb.f1        * 100).toFixed(1) + '%';
+    document.getElementById('mPrecision').textContent = (nb.precision * 100).toFixed(1) + '%';
+    document.getElementById('mRecall').textContent    = (nb.recall    * 100).toFixed(1) + '%';
+    document.getElementById('mCV').textContent        = (m.cv_mean    * 100).toFixed(1) + '%';
+    document.getElementById('mCVsub').textContent     = `± ${(m.cv_std * 100).toFixed(1)}%  (5-fold)`;
+    document.getElementById('mR2').textContent        = nb.regression?.r2 ?? '—';
+    document.getElementById('mRMSE').textContent      = `RMSE: ${nb.regression?.rmse ?? '—'}`;
+    document.getElementById('modelName').textContent  = `Model: ${m.model_name}`;
+    document.getElementById('sampleCount').textContent = `Training samples: ${m.samples}`;
+  } catch(e) {}
+}
+
+/* ── Retrain ─────────────────────────────────────────────────── */
+async function retrainModel() {
+  const btn = document.getElementById('retrainBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Retraining…';
+  toast('Retraining model… this may take a moment.', 'info', 8000);
+  try {
+    const res = await fetch('/retrain', {method:'POST'});
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    toast(`Model retrained! Accuracy: ${(data.metrics.accuracy*100).toFixed(1)}%`, 'success', 5000);
+    await loadMetrics();
+    refreshGraphs();
+  } catch(e) {
+    toast('Retrain failed: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '⚡ Retrain Model';
+  }
+}
+
+/* ── Graphs ──────────────────────────────────────────────────── */
+function refreshGraphs() {
+  const t = Date.now();
+  ['barChart','pieChart','trendChart','cmChart'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const src = el.src.split('?')[0];
+    setTimeout(() => { el.src = src + '?v=' + t; }, i * 100);
+  });
+}
+
+/* ── Upload ──────────────────────────────────────────────────── */
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) processUpload(file);
+});
+
+function uploadFile(input) {
+  const file = input.files[0];
+  if (file) processUpload(file);
+}
+
+async function processUpload(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  document.getElementById('uploadProgress').style.display = 'block';
+  document.getElementById('uploadResults').style.display = 'none';
+  document.getElementById('uploadSummary').style.display = 'none';
+
+  try {
+    const res  = await fetch('/upload', {method:'POST', body: formData});
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    const tbody = document.getElementById('uploadBody');
+    tbody.innerHTML = '';
+    data.results.forEach((r, i) => {
+      const cls = r.sentiment.toLowerCase();
+      tbody.insertAdjacentHTML('beforeend', `
+        <tr>
+          <td style="color:var(--muted)">${i+1}</td>
+          <td title="${r.text}">${r.text.substring(0,55)}${r.text.length>55?'…':''}</td>
+          <td><span class="badge badge-${cls}">${r.emoji} ${r.sentiment}</span></td>
+          <td style="color:var(--muted);font-family:'JetBrains Mono',monospace">${r.confidence}%</td>
+        </tr>`);
+    });
+
+    document.getElementById('uploadResults').style.display = 'block';
+    document.getElementById('uploadSummary').style.display = 'block';
+    document.getElementById('uploadSummary').textContent =
+      `✅ Processed ${data.count} rows from "${file.name}"`;
+
+    await loadHistory();
+    await loadStats();
+    refreshGraphs();
+    toast(`Uploaded ${data.count} rows successfully`, 'success');
+  } catch(e) {
+    toast('Upload failed: ' + e.message, 'error');
+  } finally {
+    document.getElementById('uploadProgress').style.display = 'none';
+  }
+}
+
+/* ── Enter Key ───────────────────────────────────────────────── */
+document.getElementById('feedbackInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.ctrlKey) predictSentiment();
+});
+
+/* ── Init ────────────────────────────────────────────────────── */
+(async function init() {
+  await loadHistory();
+  await loadStats();
+  await loadMetrics();
+  refreshGraphs();
+})();
+</script>
+</body>
+</html>
